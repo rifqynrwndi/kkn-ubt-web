@@ -8,7 +8,7 @@
     <div class="section-header d-flex justify-content-between align-items-center">
         <h1>Kelompok KKN</h1>
         <div class="d-flex gap-2">
-            <a href="{{ route('kelompok-kkn.create') }}"
+            <a href="{{ route('kelompok-kkn.create', request('gelombang_id') ? ['gelombang_id' => request('gelombang_id')] : []) }}"
                class="btn btn-primary">
                 <i class="fas fa-plus mr-1"></i>
                 Tambah Kelompok
@@ -111,6 +111,7 @@
                         <thead class="thead-light">
                             <tr>
                                 <th>Kelompok</th>
+                                <th>Desa</th>
                                 <th>Kabupaten / Kecamatan</th>
                                 <th>DPL</th>
                                 <th>Kuota</th>
@@ -144,10 +145,19 @@
                                             {{ $item->kode_kelompok }}
                                         </small>
 
-                                        <span class="badge badge-light mt-1">
-                                            Kelompok {{ $item->nomor_kelompok }}
-                                        </span>
+                                        @if($item->nomor_kelompok)
+                                            <span class="badge badge-light mt-1">
+                                                Kelompok {{ $item->nomor_kelompok }}
+                                            </span>
+                                        @endif
 
+                                    </td>
+
+                                    {{-- DESA --}}
+                                    <td style="min-width: 150px;">
+                                        <span class="d-block">
+                                            {{ $item->desaGelombang->desa->nama_desa ?? '-' }}
+                                        </span>
                                     </td>
 
                                     {{-- KABUPATEN / KECAMATAN --}}
@@ -289,7 +299,7 @@
 
                                 <tr>
 
-                                    <td colspan="6"
+                                    <td colspan="7"
                                         class="text-center text-muted py-5">
 
                                         <i class="fas fa-users fa-2x mb-2 d-block"></i>

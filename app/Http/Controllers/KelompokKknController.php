@@ -23,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KelompokKknController extends Controller
@@ -124,12 +125,16 @@ class KelompokKknController extends Controller
         );
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        $selectedGelombangId = $request->integer('gelombang_id') ?: null;
+
         $desaGelombang = DesaGelombang::with([
             'desa',
             'gelombang',
-        ])->get();
+        ])
+            ->when($selectedGelombangId, fn ($q) => $q->where('gelombang_id', $selectedGelombangId))
+            ->get();
 
         $dpl = DosenPembimbingLapangan::with('user')
             ->where('status', 'aktif')
@@ -139,7 +144,8 @@ class KelompokKknController extends Controller
             'kelompok-kkn.create',
             compact(
                 'desaGelombang',
-                'dpl'
+                'dpl',
+                'selectedGelombangId'
             )
         );
     }
@@ -152,6 +158,8 @@ class KelompokKknController extends Controller
 
             'dosen_pembimbing_lapangan_id' => 'nullable|exists:dosen_pembimbing_lapangan,id',
 
+            'nomor_kelompok' => 'nullable|integer|min:1',
+
             'kuota' => 'required|integer|min:1|max:20',
 
             'status' => 'required|in:draft,dibuka,ditutup',
@@ -160,7 +168,7 @@ class KelompokKknController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Generate Nama Kelompok
+        | Nomor & Nama Kelompok
         |--------------------------------------------------------------------------
         */
 
@@ -171,10 +179,35 @@ class KelompokKknController extends Controller
             $validated['desa_gelombang_id']
         );
 
-        $validated['nama_kelompok'] =
-            $desaGelombang->desa->nama_desa
-            .' - '.
-            $desaGelombang->gelombang->nama_gelombang;
+        $gelombangId = $desaGelombang->gelombang_id;
+        $nomor = $validated['nomor_kelompok'] ?? null;
+
+        if ($nomor === null) {
+            $nomor = ((int) KelompokKkn::whereHas(
+                'desaGelombang',
+                fn ($q) => $q->where('gelombang_id', $gelombangId)
+            )->max('nomor_kelompok')) + 1;
+        } else {
+            $nomor = (int) $nomor;
+
+            $sudahDipakai = KelompokKkn::whereHas(
+                'desaGelombang',
+                fn ($q) => $q->where('gelombang_id', $gelombangId)
+            )->where('nomor_kelompok', $nomor)->exists();
+
+            if ($sudahDipakai) {
+                return back()->withInput()->withErrors([
+                    'nomor_kelompok' => 'Nomor kelompok '.$nomor.' sudah dipakai pada gelombang ini.',
+                ]);
+            }
+        }
+
+        $validated['nomor_kelompok'] = $nomor;
+        $validated['nama_kelompok'] = $this->buildNamaKelompok(
+            $nomor,
+            $desaGelombang->desa->nama_desa,
+            $desaGelombang->gelombang->nama_gelombang
+        );
 
         $kelompok = KelompokKkn::create($validated);
 
@@ -230,10 +263,14 @@ class KelompokKknController extends Controller
         KelompokKkn $kelompok_kkn
     ): View {
 
+        $gelombangId = $kelompok_kkn->desaGelombang?->gelombang_id;
+
         $desaGelombang = DesaGelombang::with([
             'desa',
             'gelombang',
-        ])->get();
+        ])
+            ->when($gelombangId, fn ($q) => $q->where('gelombang_id', $gelombangId))
+            ->get();
 
         $dpl = DosenPembimbingLapangan::with('user')
             ->where('status', 'aktif')
@@ -254,11 +291,19 @@ class KelompokKknController extends Controller
         KelompokKkn $kelompok_kkn
     ): RedirectResponse {
 
+        $gelombangId = $kelompok_kkn->desaGelombang?->gelombang_id;
+
         $validated = $request->validate([
 
-            'desa_gelombang_id' => 'required|exists:desa_gelombang,id',
+            'desa_gelombang_id' => [
+                'required',
+                Rule::exists('desa_gelombang', 'id')
+                    ->where(fn ($q) => $q->where('gelombang_id', $gelombangId)),
+            ],
 
             'dosen_pembimbing_lapangan_id' => 'nullable|exists:dosen_pembimbing_lapangan,id',
+
+            'nomor_kelompok' => 'nullable|integer|min:1',
 
             'kuota' => 'required|integer|min:1|max:20',
 
@@ -268,21 +313,45 @@ class KelompokKknController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Update Nama Kelompok
+        | Nomor & Nama Kelompok
         |--------------------------------------------------------------------------
         */
 
         $desaGelombang = DesaGelombang::with([
             'desa',
             'gelombang',
-        ])->findOrFail(
-            $validated['desa_gelombang_id']
-        );
+        ])
+            ->where('gelombang_id', $gelombangId)
+            ->findOrFail(
+                $validated['desa_gelombang_id']
+            );
 
-        $validated['nama_kelompok'] =
-            $desaGelombang->desa->nama_desa
-            .' - '.
-            $desaGelombang->gelombang->nama_gelombang;
+        $nomor = $validated['nomor_kelompok'] ?? null;
+
+        if ($nomor !== null) {
+            $nomor = (int) $nomor;
+
+            $sudahDipakai = KelompokKkn::whereHas(
+                'desaGelombang',
+                fn ($q) => $q->where('gelombang_id', $gelombangId)
+            )
+                ->where('nomor_kelompok', $nomor)
+                ->whereKeyNot($kelompok_kkn->id)
+                ->exists();
+
+            if ($sudahDipakai) {
+                return back()->withInput()->withErrors([
+                    'nomor_kelompok' => 'Nomor kelompok '.$nomor.' sudah dipakai pada gelombang ini.',
+                ]);
+            }
+        }
+
+        $validated['nomor_kelompok'] = $nomor;
+        $validated['nama_kelompok'] = $this->buildNamaKelompok(
+            $nomor,
+            $desaGelombang->desa->nama_desa,
+            $desaGelombang->gelombang->nama_gelombang
+        );
 
         /*
         |--------------------------------------------------------------------------

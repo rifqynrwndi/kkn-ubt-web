@@ -149,6 +149,44 @@
 
                     <hr>
 
+                    {{-- NOMOR KELOMPOK --}}
+                    <div class="row">
+
+                        <div class="col-md-6">
+
+                            <div class="form-group">
+
+                                <label for="nomor_kelompok">
+                                    Nomor Kelompok
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="nomor_kelompok"
+                                    name="nomor_kelompok"
+                                    class="form-control @error('nomor_kelompok') is-invalid @enderror"
+                                    value="{{ old('nomor_kelompok') }}"
+                                    min="1"
+                                    placeholder="Otomatis">
+
+                                @error('nomor_kelompok')
+
+                                    <div class="invalid-feedback">
+                                        {{ $message }}
+                                    </div>
+
+                                @enderror
+
+                                <small class="text-muted">
+                                    Kosongkan untuk otomatis memakai nomor berikutnya pada gelombang.
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
                     {{-- DETAIL KELOMPOK --}}
                     <div class="row">
 

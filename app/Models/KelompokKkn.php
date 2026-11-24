@@ -12,6 +12,7 @@ class KelompokKkn extends Model
         'desa_gelombang_id',
         'dosen_pembimbing_lapangan_id',
         'nama_kelompok',
+        'nomor_kelompok',
         'kuota',
         'status',
         'ketua_peserta_id',

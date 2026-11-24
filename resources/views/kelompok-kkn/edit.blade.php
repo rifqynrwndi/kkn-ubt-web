@@ -161,7 +161,46 @@
                         @error('nama_kelompok')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
-                        <small class="text-muted">Nama kelompok akan otomatis terisi sesuai desa & gelombang yang dipilih.</small>
+                        <small class="text-muted">Nama kelompok akan otomatis terisi sesuai nomor, desa & gelombang yang dipilih.</small>
+                    </div>
+
+                    {{-- NOMOR KELOMPOK --}}
+                    <div class="row">
+
+                        <div class="col-md-6">
+
+                            <div class="form-group">
+
+                                <label for="nomor_kelompok">
+                                    Nomor Kelompok
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="nomor_kelompok"
+                                    name="nomor_kelompok"
+                                    class="form-control @error('nomor_kelompok') is-invalid @enderror"
+                                    value="{{ old('nomor_kelompok', $kelompok_kkn->nomor_kelompok) }}"
+                                    min="1"
+                                    placeholder="Otomatis"
+                                    oninput="autoNamaKelompok()">
+
+                                @error('nomor_kelompok')
+
+                                    <div class="invalid-feedback">
+                                        {{ $message }}
+                                    </div>
+
+                                @enderror
+
+                                <small class="text-muted">
+                                    Kosongkan bila kelompok tidak memakai nomor.
+                                </small>
+
+                            </div>
+
+                        </div>
+
                     </div>
 
                     <hr>
@@ -302,8 +341,21 @@ function autoNamaKelompok() {
     var opt = sel.options[sel.selectedIndex];
     var desa = opt.getAttribute('data-desa') || '';
     var gelombang = opt.getAttribute('data-gelombang') || '';
+    var nomor = document.getElementById('nomor_kelompok').value;
+
+    var parts = [];
+
+    if (nomor) {
+        parts.push('Kelompok ' + String(nomor).padStart(2, '0'));
+    }
+
     if (desa && gelombang) {
-        document.getElementById('nama_kelompok').value = desa + ' - ' + gelombang;
+        parts.push(desa);
+        parts.push(gelombang);
+    }
+
+    if (parts.length) {
+        document.getElementById('nama_kelompok').value = parts.join(' - ');
     }
 }
 </script>
