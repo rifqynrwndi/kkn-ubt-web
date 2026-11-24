@@ -329,6 +329,8 @@ Route::middleware(['auth', 'biodata.complete', 'email.verified.except.superadmin
 
         Route::resource('desa', DesaController::class);
 
+        Route::post('desa/{desa}/gelombang', [DesaController::class, 'storeGelombang'])->name('desa.gelombang.store');
+
         Route::prefix('desa')->name('desa.')->group(function () {
             Route::get('/kecamatan/create', [DesaController::class, 'createKecamatan'])
                 ->name('createKecamatan');

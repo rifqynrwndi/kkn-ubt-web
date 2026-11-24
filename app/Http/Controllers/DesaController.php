@@ -17,10 +17,17 @@ class DesaController extends Controller
      */
     public function index(Request $request): View
     {
+        $gelombangs = Gelombang::orderByDesc('tahun')->orderByDesc('id')->get();
+        $gelombangId = $request->input('gelombang_id');
+
         $query = Desa::with([
             'kecamatan',
             'desaGelombang.gelombang',
         ]);
+
+        if ($gelombangId) {
+            $query->whereHas('desaGelombang', fn ($q) => $q->where('gelombang_id', $gelombangId));
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -69,7 +76,9 @@ class DesaController extends Controller
 
         return view('desa.index', compact(
             'desa',
-            'kecamatan'
+            'kecamatan',
+            'gelombangs',
+            'gelombangId'
         ));
     }
 
@@ -88,9 +97,17 @@ class DesaController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
+        $desaPerKecamatan = Desa::query()
+            ->select('kecamatan_id', 'nama_desa')
+            ->get()
+            ->groupBy('kecamatan_id')
+            ->map(fn ($items) => $items->pluck('nama_desa'))
+            ->toArray();
+
         return view('desa.create', compact(
             'kecamatan',
-            'gelombang'
+            'gelombang',
+            'desaPerKecamatan'
         ));
     }
 
@@ -170,11 +187,20 @@ class DesaController extends Controller
                 ['draft', 'dibuka', 'penuh']
             );
 
+        $gelombangs = Gelombang::whereNotIn(
+            'id',
+            $desa->desaGelombang->pluck('gelombang_id')
+        )
+            ->orderByDesc('tahun')
+            ->orderByDesc('id')
+            ->get();
+
         return view('desa.show', compact(
             'desa',
             'jumlahGelombang',
             'totalKuota',
-            'desaGelombangAktif'
+            'desaGelombangAktif',
+            'gelombangs'
         ));
     }
 
@@ -186,21 +212,9 @@ class DesaController extends Controller
         $kecamatan = Kecamatan::orderBy('nama_kecamatan')
             ->get();
 
-        $gelombang = Gelombang::whereIn(
-            'status',
-            ['persiapan', 'pendaftaran', 'berjalan', 'selesai']
-        )
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        $desaGelombang = $desa->desaGelombang()
-            ->first();
-
         return view('desa.edit', compact(
             'desa',
-            'kecamatan',
-            'gelombang',
-            'desaGelombang'
+            'kecamatan'
         ));
     }
 
@@ -218,9 +232,6 @@ class DesaController extends Controller
             'alamat' => 'nullable|string',
             'aktif' => 'required|boolean',
             'kabupaten' => 'nullable|string|max:255',
-
-            'gelombang_id' => 'nullable|exists:gelombang,id',
-            'kuota_total' => 'nullable|integer|min:1',
         ]);
 
         /*
@@ -240,31 +251,44 @@ class DesaController extends Controller
                 ->update(['kabupaten' => $validated['kabupaten']]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Sync Desa Gelombang
-        |--------------------------------------------------------------------------
-        */
-        if ($request->filled('gelombang_id')) {
-
-            DesaGelombang::updateOrCreate(
-                [
-                    'desa_id' => $desa->id,
-                    'gelombang_id' => $validated['gelombang_id'],
-                ],
-                [
-                    'kuota_total' => $validated['kuota_total'] ?? 12,
-                    'status' => 'draft',
-                ]
-            );
-        }
-
         return redirect()
             ->route('desa.index')
             ->with(
                 'success',
                 'Data desa berhasil diperbarui.'
             );
+    }
+
+    public function storeGelombang(Request $request, Desa $desa): RedirectResponse
+    {
+        $validated = $request->validate([
+            'gelombang_id' => 'required|exists:gelombang,id',
+            'kuota_total' => 'nullable|integer|min:1',
+            'status' => 'required|in:draft,dibuka,ditutup,penuh',
+        ]);
+
+        $sudahAda = DesaGelombang::where('desa_id', $desa->id)
+            ->where('gelombang_id', $validated['gelombang_id'])
+            ->exists();
+
+        if ($sudahAda) {
+            return back()->with(
+                'error',
+                'Desa sudah ditempatkan pada gelombang tersebut.'
+            );
+        }
+
+        DesaGelombang::create([
+            'desa_id' => $desa->id,
+            'gelombang_id' => $validated['gelombang_id'],
+            'kuota_total' => $validated['kuota_total'] ?? 12,
+            'status' => $validated['status'],
+        ]);
+
+        return back()->with(
+            'success',
+            'Penempatan gelombang berhasil ditambahkan.'
+        );
     }
 
     /**

@@ -13,7 +13,7 @@
                 Tambah Kecamatan
             </a>
 
-            <a href="{{ route('desa.create') }}"
+            <a href="{{ route('desa.create', request('gelombang_id') ? ['gelombang_id' => request('gelombang_id')] : []) }}"
                 class="btn btn-primary">
                     <i class="fas fa-plus mr-1"></i>
                     Tambah Desa
@@ -28,7 +28,7 @@
         <div class="card shadow-sm mb-4">
             <div class="card-body">
 
-                <form method="GET">
+                <form method="GET" id="desaFilterForm">
 
                     <div class="row">
 
@@ -41,6 +41,26 @@
                                        class="form-control"
                                        value="{{ request('search') }}"
                                        placeholder="Cari nama desa...">
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="form-group mb-md-0">
+                                <label>Gelombang</label>
+
+                                <select name="gelombang_id"
+                                        class="form-control">
+                                    <option value="">
+                                        Semua Gelombang
+                                    </option>
+
+                                    @foreach($gelombangs as $item)
+                                        <option value="{{ $item->id }}"
+                                            {{ $gelombangId == $item->id ? 'selected' : '' }}>
+                                            {{ $item->nama_gelombang }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
 
@@ -64,7 +84,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <div class="form-group mb-md-0">
                                 <label>Status</label>
 
@@ -87,19 +107,14 @@
                             </div>
                         </div>
 
-                        <div class="col-md-2 d-flex align-items-end">
-                            <button class="btn btn-primary btn-block">
-                                <i class="fas fa-search mr-1"></i>
-                                Filter
-                            </button>
-                        </div>
-
                     </div>
 
                 </form>
 
             </div>
         </div>
+
+        <div id="desaTableArea">
 
         {{-- TABLE --}}
         <div class="card shadow-sm">
@@ -118,6 +133,7 @@
                             <tr>
                                 <th>Desa</th>
                                 <th>Kecamatan</th>
+                                <th>Gelombang</th>
                                 <th>Status</th>
                                 <th width="180">Aksi</th>
                             </tr>
@@ -144,6 +160,16 @@
 
                                     <td>
                                         {{ $item->kecamatan->nama_kecamatan }}
+                                    </td>
+
+                                    <td>
+                                        @forelse($item->desaGelombang as $tautan)
+                                            <span class="badge badge-info">
+                                                {{ $tautan->gelombang->nama_gelombang ?? '-' }}
+                                            </span>
+                                        @empty
+                                            <span class="text-muted">-</span>
+                                        @endforelse
                                     </td>
 
                                     <td>
@@ -216,6 +242,80 @@
 
         </div>
 
+        </div>
+
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+    var form = document.getElementById('desaFilterForm');
+    var tableArea = document.getElementById('desaTableArea');
+
+    if (!form) {
+        return;
+    }
+
+    var buildUrl = function () {
+        var params = new URLSearchParams();
+
+        new FormData(form).forEach(function (value, key) {
+            if (String(value).trim() !== '') {
+                params.append(key, value);
+            }
+        });
+
+        var query = params.toString();
+
+        return window.location.pathname + (query ? '?' + query : '');
+    };
+
+    var refreshTable = function () {
+        var url = buildUrl();
+
+        fetch(url, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var incoming = doc.getElementById('desaTableArea');
+
+                if (!incoming || !tableArea) {
+                    window.location.href = url;
+                    return;
+                }
+
+                tableArea.replaceWith(incoming);
+                tableArea = incoming;
+                history.replaceState(null, '', url);
+            })
+            .catch(function () {
+                window.location.href = url;
+            });
+    };
+
+    form.querySelectorAll('select').forEach(function (select) {
+        select.addEventListener('change', refreshTable);
+    });
+
+    var search = form.querySelector('input[name="search"]');
+
+    if (search) {
+        var timer = null;
+
+        search.addEventListener('input', function () {
+            clearTimeout(timer);
+
+            timer = setTimeout(refreshTable, 400);
+        });
+    }
+});
+</script>
+@endpush

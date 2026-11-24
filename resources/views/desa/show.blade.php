@@ -139,8 +139,18 @@
         {{-- PENEMPATAN GELOMBANG --}}
         <div class="card shadow-sm mt-4">
 
-            <div class="card-header">
-                <h4>Penempatan Gelombang</h4>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Penempatan Gelombang</h4>
+
+                @if($gelombangs->isNotEmpty())
+                    <button type="button"
+                            class="btn btn-primary btn-sm"
+                            data-toggle="modal"
+                            data-target="#modalTambahPenempatan">
+                        <i class="fas fa-plus mr-1"></i>
+                        Tambah Penempatan
+                    </button>
+                @endif
             </div>
 
             <div class="card-body p-0">
@@ -219,4 +229,66 @@
     </div>
 
 </section>
+
+        {{-- MODAL TAMBAH PENEMPATAN --}}
+        <div class="modal fade" id="modalTambahPenempatan" tabindex="-1" role="dialog" aria-labelledby="modalTambahPenempatanLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form action="{{ route('desa.gelombang.store', $desa->id) }}" method="POST">
+                    @csrf
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="modalTambahPenempatanLabel">
+                                Tambah Penempatan Gelombang
+                            </h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+
+                        <div class="modal-body">
+                            <div class="form-group">
+                                <label for="tambahGelombangId">Gelombang</label>
+                                <select name="gelombang_id" id="tambahGelombangId" class="form-control" required>
+                                    @foreach($gelombangs as $gelombangItem)
+                                        <option value="{{ $gelombangItem->id }}">
+                                            {{ $gelombangItem->nama_gelombang }} ({{ $gelombangItem->tahun }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-md-0">
+                                        <label for="tambahKuota">Kuota</label>
+                                        <input type="number" name="kuota_total" id="tambahKuota" class="form-control" value="12" min="1">
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group mb-md-0">
+                                        <label for="tambahStatus">Status</label>
+                                        <select name="status" id="tambahStatus" class="form-control">
+                                            <option value="dibuka" selected>Dibuka</option>
+                                            <option value="draft">Draft</option>
+                                            <option value="ditutup">Ditutup</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">
+                                Batal
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                Simpan
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
 @endsection

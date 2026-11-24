@@ -26,7 +26,8 @@
             <div class="card-body">
 
                 <form action="{{ route('desa.store') }}"
-                      method="POST">
+                      method="POST"
+                      id="formDesa">
 
                     @csrf
 
@@ -39,6 +40,7 @@
 
                                 <input type="text"
                                        name="nama_desa"
+                                       id="nama_desa"
                                        class="form-control @error('nama_desa') is-invalid @enderror"
                                        value="{{ old('nama_desa') }}"
                                        placeholder="Masukkan nama desa"
@@ -58,6 +60,7 @@
                                 <label>Kecamatan</label>
 
                                 <select name="kecamatan_id"
+                                        id="kecamatan_id"
                                         class="form-control @error('kecamatan_id') is-invalid @enderror"
                                         required>
 
@@ -99,6 +102,7 @@
                                 <label>Gelombang</label>
 
                                 <select name="gelombang_id"
+                                        id="gelombang_id"
                                         class="form-control @error('gelombang_id') is-invalid @enderror">
 
                                     <option value="">
@@ -107,7 +111,7 @@
 
                                     @foreach($gelombang as $item)
                                         <option value="{{ $item->id }}"
-                                            {{ old('gelombang_id') == $item->id ? 'selected' : '' }}>
+                                            {{ old('gelombang_id', request('gelombang_id')) == $item->id ? 'selected' : '' }}>
                                             {{ $item->nama_gelombang }}
                                         </option>
                                     @endforeach
@@ -119,6 +123,10 @@
                                         {{ $message }}
                                     </div>
                                 @enderror
+
+                                <small class="text-muted">
+                                    Desa akan otomatis ditautkan ke gelombang yang dipilih.
+                                </small>
                             </div>
                         </div>
 
@@ -188,3 +196,55 @@
 
 </section>
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+    var desaPerKecamatan = @json($desaPerKecamatan ?? []);
+    var form = document.getElementById('formDesa');
+
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener('submit', function (event) {
+        if (form.dataset.confirmed === '1') {
+            return;
+        }
+
+        var kecamatan = document.getElementById('kecamatan_id').value;
+        var nama = (document.getElementById('nama_desa').value || '').trim();
+
+        if (!kecamatan || !nama) {
+            return;
+        }
+
+        var normalisasi = function (value) {
+            return value.toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s*2$/, '');
+        };
+
+        var target = normalisasi(nama);
+        var daftar = desaPerKecamatan[kecamatan] || [];
+        var mirip = daftar.find(function (item) {
+            return normalisasi(item) === target;
+        });
+
+        if (!mirip) {
+            return;
+        }
+
+        event.preventDefault();
+
+        var pesan = 'Desa "' + mirip + '" sudah terdaftar di kecamatan ini. Tetap tambahkan desa baru?';
+
+        if (window.confirm(pesan)) {
+            form.dataset.confirmed = '1';
+            form.requestSubmit();
+        }
+    });
+});
+</script>
+@endpush
