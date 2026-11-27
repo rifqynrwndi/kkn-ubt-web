@@ -214,7 +214,7 @@ class KelompokKknController extends Controller
         app(KelompokService::class)->seedTugasTemplates($kelompok);
 
         return redirect()
-            ->route('kelompok-kkn.index')
+            ->route('kelompok-kkn.index', ['gelombang_id' => $gelombangId])
             ->with(
                 'success',
                 'Kelompok KKN berhasil dibuat.'
@@ -376,7 +376,7 @@ class KelompokKknController extends Controller
         }
 
         return redirect()
-            ->route('kelompok-kkn.index')
+            ->route('kelompok-kkn.index', $gelombangId ? ['gelombang_id' => $gelombangId] : [])
             ->with(
                 'success',
                 'Kelompok KKN berhasil diperbarui.'
@@ -410,10 +410,12 @@ class KelompokKknController extends Controller
 
         }
 
+        $gelombangId = $kelompok_kkn->desaGelombang?->gelombang_id;
+
         $kelompok_kkn->delete();
 
         return redirect()
-            ->route('kelompok-kkn.index')
+            ->route('kelompok-kkn.index', $gelombangId ? ['gelombang_id' => $gelombangId] : [])
             ->with(
                 'success',
                 'Kelompok KKN berhasil dihapus.'

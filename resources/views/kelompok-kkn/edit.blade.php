@@ -12,7 +12,7 @@
             Edit Kelompok KKN
         </h1>
 
-        <a href="{{ route('kelompok-kkn.index') }}"
+        <a href="{{ route('kelompok-kkn.index', $kelompok_kkn->desaGelombang?->gelombang_id ? ['gelombang_id' => $kelompok_kkn->desaGelombang->gelombang_id] : []) }}"
            class="btn btn-outline-secondary">
 
             <i class="fas fa-arrow-left mr-1"></i>
