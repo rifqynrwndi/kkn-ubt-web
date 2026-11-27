@@ -383,6 +383,20 @@ class KelompokKknController extends Controller
             );
     }
 
+    private function buildNamaKelompok(?int $nomor, string $namaDesa, string $namaGelombang): string
+    {
+        $parts = [];
+
+        if ($nomor) {
+            $parts[] = 'Kelompok '.str_pad((string) $nomor, 2, '0', STR_PAD_LEFT);
+        }
+
+        $parts[] = $namaDesa;
+        $parts[] = $namaGelombang;
+
+        return implode(' - ', $parts);
+    }
+
     public function destroy(
         KelompokKkn $kelompok_kkn
     ): RedirectResponse {
