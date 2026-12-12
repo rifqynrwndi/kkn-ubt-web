@@ -55,6 +55,20 @@ class DraftArtikelZipExportTest extends TestCase
         );
     }
 
+    public function test_custom_task_name_is_used_in_file_names(): void
+    {
+        $entries = $this->generateEntries(
+            collect([$this->row('Papaya', 'Dr. Budi Santoso', true)]),
+            false,
+            'Program Kerja'
+        );
+
+        $this->assertContains(
+            'Kelompok_Papaya/Program_Kerja_Judul_Uji_Test_Budi_Santoso.pdf',
+            $entries
+        );
+    }
+
     public function test_dpl_zip_groups_by_kelompok_only(): void
     {
         $entries = $this->generateEntries(
@@ -87,9 +101,9 @@ class DraftArtikelZipExportTest extends TestCase
         );
     }
 
-    private function generateEntries($rows, bool $groupByDpl): array
+    private function generateEntries($rows, bool $groupByDpl, ?string $namaTugas = null): array
     {
-        $export = new DraftArtikelZipExport($rows, 'Gelombang Uji', $groupByDpl);
+        $export = new DraftArtikelZipExport($rows, 'Gelombang Uji', $groupByDpl, $namaTugas);
         $path = $export->generate();
 
         $zip = new ZipArchive;

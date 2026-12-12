@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Support\TugasTemplate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -20,6 +21,7 @@ class DraftArtikelZipExport
         private Collection $rows,
         private string $gelombangName,
         private bool $groupByDpl = false,
+        private ?string $namaTugas = null,
     ) {}
 
     public function generate(): string
@@ -127,7 +129,7 @@ class DraftArtikelZipExport
         $judul = $this->sanitize($submission->judul, 60) ?: 'Tanpa_Judul';
         $ketua = $this->sanitize($submission->pesertaKkn?->mahasiswa?->user?->name, 40);
 
-        $name = 'Draft_Artikel_'.$judul;
+        $name = $this->taskLabel().'_'.$judul;
 
         if ($ketua !== '') {
             $name .= '_'.$ketua;
@@ -140,7 +142,7 @@ class DraftArtikelZipExport
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Draft Artikel');
+        $sheet->setTitle(mb_substr($this->taskName(), 0, 31));
 
         $headers = [
             'No', 'Gelombang', 'Kelompok', 'Desa', 'DPL', 'Pengumpul',
@@ -186,6 +188,16 @@ class DraftArtikelZipExport
 
         $writer = new Xlsx($spreadsheet);
         $writer->save($path);
+    }
+
+    private function taskName(): string
+    {
+        return $this->namaTugas ?: TugasTemplate::DRAFT_ARTIKEL;
+    }
+
+    private function taskLabel(): string
+    {
+        return $this->sanitize($this->taskName()) ?: 'Dokumen';
     }
 
     private function sanitize(?string $value, int $max = 80): string

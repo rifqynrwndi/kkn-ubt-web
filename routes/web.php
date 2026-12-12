@@ -507,7 +507,7 @@ Route::middleware(['auth', 'biodata.complete', 'email.verified.except.superadmin
             Route::put('/update', [TugasAdminController::class, 'updateByNama'])->name('updateByNama');
             Route::delete('/destroy-by-nama', [TugasAdminController::class, 'destroyByNama'])->name('destroyByNama');
             Route::get('/export', [TugasAdminController::class, 'export'])->name('export');
-            Route::get('/draft-artikel/zip', [DraftArtikelExportController::class, 'adminZip'])->name('draft-artikel.zip');
+            Route::get('/zip', [DraftArtikelExportController::class, 'adminZip'])->name('zip');
         });
 
         /*

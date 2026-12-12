@@ -7,6 +7,7 @@ use App\Models\DosenPembimbingLapangan;
 use App\Models\Gelombang;
 use App\Models\KelompokKkn;
 use App\Services\DraftArtikelService;
+use App\Support\TugasTemplate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,13 @@ class DraftArtikelExportController extends Controller
 
     public function adminZip(Request $request): BinaryFileResponse|RedirectResponse
     {
-        return $this->download($this->gelombang($request), null, true, 'admin');
+        $request->validate([
+            'nama_tugas' => 'nullable|string|max:255',
+        ]);
+
+        $namaTugas = $request->input('nama_tugas') ?: TugasTemplate::DRAFT_ARTIKEL;
+
+        return $this->download($this->gelombang($request), null, true, 'admin', $namaTugas);
     }
 
     public function dplSummary(Request $request): JsonResponse
@@ -82,13 +89,16 @@ class DraftArtikelExportController extends Controller
         Gelombang $gelombang,
         ?int $dplId,
         bool $groupByDpl,
-        string $context
+        string $context,
+        ?string $namaTugas = null
     ): BinaryFileResponse|RedirectResponse {
-        $rows = $this->service->rows($gelombang->id, $dplId);
+        $namaTugas ??= TugasTemplate::DRAFT_ARTIKEL;
+
+        $rows = $this->service->rows($gelombang->id, $dplId, $namaTugas);
         $summary = $this->service->summarize($rows);
 
         if ($summary['file_count'] === 0) {
-            return back()->with('error', 'Belum ada file Draft Artikel yang bisa diunduh.');
+            return back()->with('error', "Belum ada file {$namaTugas} yang bisa diunduh.");
         }
 
         if ($summary['over_limit']) {
@@ -100,12 +110,13 @@ class DraftArtikelExportController extends Controller
 
         set_time_limit(300);
 
-        $downloadName = $this->downloadName($gelombang, $context);
+        $downloadName = $this->downloadName($gelombang, $context, $namaTugas);
 
         $exporter = new DraftArtikelZipExport(
             $rows,
             $this->gelombangName($gelombang),
-            $groupByDpl
+            $groupByDpl,
+            $namaTugas
         );
 
         $path = $exporter->generate();
@@ -113,6 +124,7 @@ class DraftArtikelExportController extends Controller
         Log::info('draft-artikel.zip', [
             'user_id' => auth()->id(),
             'context' => $context,
+            'nama_tugas' => $namaTugas,
             'gelombang_id' => $gelombang->id,
             'dpl_id' => $dplId,
             'file_count' => $summary['file_count'],
@@ -122,17 +134,18 @@ class DraftArtikelExportController extends Controller
         return response()->download($path, $downloadName)->deleteFileAfterSend(true);
     }
 
-    private function downloadName(Gelombang $gelombang, string $context): string
+    private function downloadName(Gelombang $gelombang, string $context, string $namaTugas): string
     {
         $gelombangSlug = $this->slug($this->gelombangName($gelombang));
+        $tugasSlug = $this->slug($namaTugas);
 
         if ($context === 'dpl') {
             $dplName = auth()->user()->dosenPembimbingLapangan?->user?->name ?? 'dpl';
 
-            return 'draft_artikel_'.$this->slug($dplName).'_'.$gelombangSlug.'.zip';
+            return $tugasSlug.'_'.$this->slug($dplName).'_'.$gelombangSlug.'.zip';
         }
 
-        return 'draft_artikel_'.$gelombangSlug.'_'.now()->format('Ymd_His').'.zip';
+        return $tugasSlug.'_'.$gelombangSlug.'_'.now()->format('Ymd_His').'.zip';
     }
 
     private function gelombangName(Gelombang $gelombang): string

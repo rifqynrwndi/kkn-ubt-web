@@ -33,7 +33,7 @@ class DraftArtikelExportAccessTest extends TestCase
     public function test_pembimbing_cannot_access_admin_zip(): void
     {
         $this->actingAs($this->userWithRole('pembimbing'))
-            ->get(route('admin.tugas.draft-artikel.zip'))
+            ->get(route('admin.tugas.zip'))
             ->assertForbidden();
     }
 
@@ -65,7 +65,7 @@ class DraftArtikelExportAccessTest extends TestCase
     public function test_superadmin_zip_requires_gelombang(): void
     {
         $this->actingAs($this->userWithRole('superadmin'))
-            ->get(route('admin.tugas.draft-artikel.zip'))
+            ->get(route('admin.tugas.zip'))
             ->assertRedirect()
             ->assertSessionHasErrors('gelombang_id');
     }
@@ -73,7 +73,7 @@ class DraftArtikelExportAccessTest extends TestCase
     public function test_superadmin_zip_rejects_unknown_gelombang(): void
     {
         $this->actingAs($this->userWithRole('superadmin'))
-            ->get(route('admin.tugas.draft-artikel.zip', ['gelombang_id' => 999999]))
+            ->get(route('admin.tugas.zip', ['gelombang_id' => 999999]))
             ->assertRedirect()
             ->assertSessionHasErrors('gelombang_id');
     }

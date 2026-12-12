@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Gelombang;
 use App\Models\KelompokKkn;
 use App\Models\TugasKelompok;
-use App\Services\DraftArtikelService;
 use App\Services\ExportService;
 use App\Support\TugasTemplate;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +14,7 @@ use Illuminate\View\View;
 
 class TugasAdminController extends Controller
 {
-    public function index(Request $request, DraftArtikelService $draftArtikelService): View
+    public function index(Request $request): View
     {
         $gelombangs = Gelombang::orderBy('created_at', 'desc')->get();
         $selectedGelombang = $request->input('gelombang_id', $gelombangs->first()?->id);
@@ -47,14 +46,7 @@ class TugasAdminController extends Controller
 
         $rekap = $kelompoks->orderBy('nama_kelompok')->get();
 
-        $draftArtikel = null;
-        if ($selectedGelombang) {
-            $draftArtikel = $draftArtikelService->summarize(
-                $draftArtikelService->rows((int) $selectedGelombang)
-            );
-        }
-
-        return view('tugas-admin.index', compact('tugasList', 'rekap', 'semuaTasks', 'gelombangs', 'selectedGelombang', 'draftArtikel'));
+        return view('tugas-admin.index', compact('tugasList', 'rekap', 'semuaTasks', 'gelombangs', 'selectedGelombang'));
     }
 
     public function export(Request $request)

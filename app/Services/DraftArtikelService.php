@@ -15,28 +15,31 @@ class DraftArtikelService
 
     /**
      * Ambil satu baris per kelompok untuk satu gelombang, berisi submission
-     * Draft Artikel terbaru (semua status).
+     * terbaru dari tugas yang diminta (default: Draft Artikel).
      */
-    public function rows(int $gelombangId, ?int $dplId = null): Collection
-    {
+    public function rows(
+        int $gelombangId,
+        ?int $dplId = null,
+        string $namaTugas = TugasTemplate::DRAFT_ARTIKEL
+    ): Collection {
         return KelompokKkn::query()
             ->with([
                 'desaGelombang.desa',
                 'desaGelombang.gelombang',
                 'dosenPembimbingLapangan.user',
                 'tugasKelompok' => fn ($q) => $q
-                    ->where('nama_tugas', TugasTemplate::DRAFT_ARTIKEL)
+                    ->where('nama_tugas', $namaTugas)
                     ->with(['submissions.pesertaKkn.mahasiswa.user']),
             ])
             ->whereHas('desaGelombang', fn ($q) => $q->where('gelombang_id', $gelombangId))
             ->when($dplId, fn ($q) => $q->where('dosen_pembimbing_lapangan_id', $dplId))
             ->orderBy('nama_kelompok')
             ->get()
-            ->map(fn (KelompokKkn $kelompok) => $this->row($kelompok))
+            ->map(fn (KelompokKkn $kelompok) => $this->row($kelompok, $namaTugas))
             ->values();
     }
 
-    private function row(KelompokKkn $kelompok): array
+    private function row(KelompokKkn $kelompok, string $namaTugas): array
     {
         $tugas = $kelompok->tugasKelompok->sortByDesc('id')->first();
         $submission = $tugas?->submissions->sortByDesc('id')->first();
@@ -46,7 +49,7 @@ class DraftArtikelService
             && Storage::disk('public')->exists($submission->file_path);
 
         $catatan = match (true) {
-            $kelompok->tugasKelompok->isEmpty() => 'Belum ada tugas Draft Artikel',
+            $kelompok->tugasKelompok->isEmpty() => 'Belum ada tugas '.$namaTugas,
             ! $submission => 'Belum mengumpulkan',
             ! $fileExists => 'File hilang',
             default => 'OK',
@@ -74,9 +77,7 @@ class DraftArtikelService
         return [
             'total_kelompok' => $rows->count(),
             'submitted' => $rows->filter(fn ($r) => $r['submission'] !== null)->count(),
-            'missing' => $rows->filter(
-                fn ($r) => in_array($r['catatan'], ['Belum mengumpulkan', 'Belum ada tugas Draft Artikel'], true)
-            )->count(),
+            'missing' => $rows->filter(fn ($r) => $r['submission'] === null)->count(),
             'file_hilang' => $rows->where('catatan', 'File hilang')->count(),
             'file_count' => $files->count(),
             'total_bytes' => $totalBytes,
