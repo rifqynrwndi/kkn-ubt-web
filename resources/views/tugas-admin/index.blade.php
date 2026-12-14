@@ -61,7 +61,7 @@
                                 <td class="text-center">{{ $t['total_kelompok'] }}</td>
                                 <td class="text-center">{{ $t['total_submissions'] }}</td>
                                 <td class="text-center">
-                                    <div class="d-flex justify-content-center gap-1">
+                                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
                                         @if($selectedGelombang && $t['total_submissions'] > 0)
                                             <a href="{{ route('admin.tugas.zip', ['gelombang_id' => $selectedGelombang, 'nama_tugas' => $t['nama_tugas']]) }}"
                                                class="btn btn-info btn-sm"
