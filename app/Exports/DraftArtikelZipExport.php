@@ -47,15 +47,35 @@ class DraftArtikelZipExport
 
             $zip->addFile($indexPath, 'index.xlsx');
 
-            foreach ($entries as $entry) {
+            foreach ($entries as $index => $entry) {
                 if ($entry['zip_path'] === null) {
                     continue;
                 }
 
-                $zip->addFile(
-                    Storage::disk('public')->path($entry['submission']->file_path),
-                    $entry['zip_path']
-                );
+                try {
+                    $stream = Storage::disk('public')->readStream($entry['submission']->file_path);
+                } catch (\Throwable $e) {
+                    $stream = false;
+                }
+
+                if ($stream === false) {
+                    continue;
+                }
+
+                $tempFile = $tempDir.'/download_'.$index;
+                $out = fopen($tempFile, 'wb');
+
+                if ($out === false) {
+                    fclose($stream);
+
+                    continue;
+                }
+
+                stream_copy_to_stream($stream, $out);
+                fclose($out);
+                fclose($stream);
+
+                $zip->addFile($tempFile, $entry['zip_path']);
             }
 
             $zip->close();
